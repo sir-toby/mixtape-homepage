@@ -1,0 +1,192 @@
+---
+// Fotos als Polaroid-Stapel. Bei mehreren Fotos wandert das obere nach ein paar Sekunden
+// (oder per Klick) nach hinten. Mit einem Foto ist es ein einzelnes Polaroid.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  photos: { image: ImageMetadata; alt?: string; caption?: string }[];
+}
+const { photos } = Astro.props;
+const many = photos.length > 1;
+---
+
+{
+  photos.length > 0 && (
+    <div class="stack" data-stack={many ? '' : undefined}>
+      {photos.map((p, i) => (
+        <figure class="polaroid" data-pos={i} aria-hidden={i > 0 ? 'true' : undefined}>
+          <span class="washi w1" aria-hidden="true" />
+          <span class="washi w2" aria-hidden="true" />
+          <Image src={p.image} alt={p.alt ?? ''} widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 40vw" />
+          {p.caption && <figcaption class="marker">{p.caption}</figcaption>}
+        </figure>
+      ))}
+      {many && (
+        <button class="next" type="button" aria-label="Nächstes Foto">
+          <Icon name="arrow" size={20} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const stack of document.querySelectorAll<HTMLElement>('[data-stack]')) {
+    const cards = [...stack.querySelectorAll<HTMLElement>('.polaroid')];
+    let order = cards.map((_, i) => i);
+    let busy = false;
+    let paused = false;
+    let visible = false;
+
+    const place = () =>
+      order.forEach((card, pos) => {
+        cards[card].dataset.pos = String(pos);
+        if (pos > 0) cards[card].setAttribute('aria-hidden', 'true');
+        else cards[card].removeAttribute('aria-hidden');
+      });
+
+    const next = () => {
+      if (busy) return;
+      busy = true;
+      const top = cards[order[0]];
+      // Erst zur Seite herausziehen, dann hinten wieder unterschieben.
+      top.dataset.leaving = '';
+      setTimeout(
+        () => {
+          order = [...order.slice(1), order[0]];
+          place();
+          delete top.dataset.leaving;
+          busy = false;
+        },
+        still ? 0 : 380,
+      );
+    };
+
+    stack.addEventListener('click', next);
+    if (!still) {
+      stack.addEventListener('pointerenter', () => (paused = true));
+      stack.addEventListener('pointerleave', () => (paused = false));
+      stack.addEventListener('focusin', () => (paused = true));
+      stack.addEventListener('focusout', () => (paused = false));
+      new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(stack);
+      setInterval(() => {
+        if (visible && !paused && !document.hidden) next();
+      }, 5000);
+    }
+  }
+</script>
+
+<style>
+  .stack {
+    display: grid;
+    position: relative;
+  }
+  .stack[data-stack] {
+    cursor: pointer;
+  }
+  .polaroid {
+    grid-area: 1 / 1;
+    position: relative;
+    margin: 0;
+    background: var(--photo-frame);
+    color: #16171b;
+    padding: 0.9rem 0.9rem 0;
+    box-shadow: 0 18px 40px -16px #16171b55;
+    transform: rotate(2.5deg);
+    transition: transform 0.38s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  /* Darunterliegende Fotos schauen leicht verdreht hervor. */
+  .polaroid[data-pos='0'] {
+    z-index: 3;
+  }
+  .polaroid[data-pos='1'] {
+    z-index: 2;
+    transform: translate(-4%, 2%) rotate(-4deg);
+  }
+  .polaroid:not([data-pos='0']):not([data-pos='1']) {
+    z-index: 1;
+    transform: translate(4%, 3%) rotate(6deg);
+  }
+  .polaroid[data-leaving] {
+    z-index: 4;
+    transform: translate(70%, -6%) rotate(14deg);
+  }
+  .polaroid img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .polaroid figcaption {
+    font-size: 1.15rem;
+    padding: 0.8rem 0.25rem 1rem;
+    text-align: center;
+  }
+  .washi {
+    position: absolute;
+    z-index: 1;
+    width: 110px;
+    height: 30px;
+    opacity: 0.85;
+    background: repeating-linear-gradient(45deg, var(--cyan) 0 8px, #6fd9e5 8px 16px);
+    transition: opacity 0.3s;
+  }
+  /* Nur das obere Foto ist festgeklebt. */
+  .polaroid:not([data-pos='0']) .washi {
+    opacity: 0;
+  }
+  .w1 {
+    top: -12px;
+    left: -24px;
+    transform: rotate(-30deg);
+  }
+  .w2 {
+    top: -12px;
+    right: -24px;
+    transform: rotate(28deg);
+    background: repeating-linear-gradient(45deg, var(--orange) 0 8px, #ff8c62 8px 16px);
+  }
+  .next {
+    position: absolute;
+    z-index: 5;
+    right: -0.75rem;
+    bottom: -0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px solid var(--edge);
+    border-radius: 50%;
+    background: var(--orange);
+    color: #16171b;
+    box-shadow: 3px 3px 0 var(--edge);
+    cursor: pointer;
+  }
+  .next:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--edge);
+  }
+
+  @media (max-width: 900px) {
+    .stack {
+      width: 100%;
+      max-width: 480px;
+      margin-inline: auto;
+    }
+    .w1 {
+      left: -12px;
+    }
+    .w2 {
+      right: -12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .polaroid,
+    .washi {
+      transition: none;
+    }
+  }
+</style>

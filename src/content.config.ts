@@ -46,7 +46,7 @@ const textFields = [
   // all pages with a page header
   'label', 'intro',
   // home
-  'tagline', 'kicker', 'lead', 'heading', 'photoCaption', 'eventsHeading', 'bandHeading', 'bandIntro',
+  'tagline', 'kicker', 'lead', 'heading', 'eventsHeading', 'bandHeading', 'bandIntro',
   'bookingHeading', 'bookingText', 'bookingButton', 'newsletterHeading',
   // events page (termine.md)
   'upcomingHeading', 'pastHeading', 'emptyText', 'calendarTitle', 'calendarText', 'newsletterTitle', 'newsletterText',
@@ -60,12 +60,15 @@ const textFields = [
 /** Einzelseiten. Jede Datei hat ihre eigenen Felder, daher ist fast alles optional. */
 const pages = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/pages' }),
-  schema: z.object({
-    title: z.string(),
-    description: optional(z.string()),
-    ...Object.fromEntries(textFields.map((k) => [k, optional(z.string())])) as Record<(typeof textFields)[number], z.ZodType<string | undefined>>,
-    lineup: z.array(z.object({ period: z.string(), names: z.string() })).optional(),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      description: optional(z.string()),
+      ...Object.fromEntries(textFields.map((k) => [k, optional(z.string())])) as Record<(typeof textFields)[number], z.ZodType<string | undefined>>,
+      lineup: z.array(z.object({ period: z.string(), names: z.string() })).optional(),
+      /** Startseite: Fotos neben der Begrüßung, als Polaroid-Stapel. */
+      photos: z.array(z.object({ image: image(), alt: optional(z.string()), caption: optional(z.string()) })).default([]),
+    }),
 });
 
 export const collections = { events, members, pages };

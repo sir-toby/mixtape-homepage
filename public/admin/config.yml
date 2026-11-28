@@ -118,7 +118,16 @@ collections:
           - { label: Überschrift Termine, name: eventsHeading, widget: string }
           - { label: Begrüßung (Überschrift), name: heading, widget: string }
           - { label: Begrüßungstext, name: body, widget: markdown }
-          - { label: Bildunterschrift am Foto, name: photoCaption, widget: string, required: false }
+          - label: Fotos neben der Begrüßung
+            name: photos
+            widget: list
+            required: false
+            summary: '{{caption}}'
+            hint: 'Bei mehreren Fotos liegen sie als Stapel übereinander und wechseln sich ab. Das erste liegt oben.'
+            fields:
+              - { label: Foto, name: image, widget: image, media_folder: /src/assets/photos, public_folder: /src/assets/photos }
+              - { label: Fotobeschreibung, name: alt, widget: string, required: false, hint: 'Was ist auf dem Foto zu sehen? (für Screenreader)' }
+              - { label: Bildunterschrift, name: caption, widget: string, required: false }
           - { label: Überschrift Band, name: bandHeading, widget: string }
           - { label: Untertitel Band, name: bandIntro, widget: string, required: false }
           - { label: Überschrift Buchung, name: bookingHeading, widget: string }
