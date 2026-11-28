@@ -66,16 +66,33 @@ const many = photos.length > 1;
       );
     };
 
-    stack.addEventListener('click', next);
-    if (!still) {
-      stack.addEventListener('pointerenter', () => (paused = true));
-      stack.addEventListener('pointerleave', () => (paused = false));
-      stack.addEventListener('focusin', () => (paused = true));
-      stack.addEventListener('focusout', () => (paused = false));
-      new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(stack);
-      setInterval(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const restart = () => {
+      if (still) return;
+      clearInterval(timer);
+      timer = setInterval(() => {
         if (visible && !paused && !document.hidden) next();
       }, 5000);
+    };
+
+    // Nach einem Wechsel per Hand beginnen die 5 Sekunden von vorn.
+    stack.addEventListener('click', () => {
+      next();
+      restart();
+    });
+    if (!still) {
+      stack.addEventListener('pointerenter', () => (paused = true));
+      stack.addEventListener('pointerleave', () => {
+        paused = false;
+        restart();
+      });
+      stack.addEventListener('focusin', () => (paused = true));
+      stack.addEventListener('focusout', () => {
+        paused = false;
+        restart();
+      });
+      new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(stack);
+      restart();
     }
   }
 </script>

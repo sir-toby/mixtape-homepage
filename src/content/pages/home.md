@@ -12,9 +12,6 @@ photos:
   - image: /src/assets/photos/bardentreffen-2026-stage.jpg
     alt: Mixtape singt live auf einer Treppe in der Nürnberger Altstadt
     caption: Live beim Bardentreffen 2026
-  - image: /src/assets/photos/bardentreffen-2026-stage.jpg
-    alt: Mixtape singt live auf einer Treppe in der Nürnberger Altstadt
-    caption: Testbild 2 (gleiches Foto)
 bandHeading: Wir sind Mixtape
 bandIntro: echt, nahbar, berührend und mitreißend.
 bookingHeading: Mixtape live bei euch
