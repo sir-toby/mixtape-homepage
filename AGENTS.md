@@ -21,7 +21,7 @@ Website der A-cappella-Band **Mixtape** (Nachfolger der WordPress-Seite mixtape-
 
 ## Offen
 
-- Umzug zu all-inkl (Anleitung im README), danach Kalender-Abo-Link und `site_url` im CMS auf die echte Domain.
+- Umzug zu all-inkl (README, Anleitung fürs KAS in `docs/umzug-all-inkl.md`), danach Kalender-Abo-Link und `site_url` im CMS auf die echte Domain.
 - Kurzbeschreibung oben in `/llms.txt` (`src/pages/llms.txt.ts`) ist neu formuliert – von der Band gegenlesen lassen.
 - Bild-Upload im CMS ist noch nicht getestet.
 

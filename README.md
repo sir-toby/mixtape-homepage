@@ -37,15 +37,21 @@ Node.js ≥ 22.23. Mehr zur Struktur in [AGENTS.md](AGENTS.md).
 
 GitHub Pages muss unter *Settings → Pages* auf **Source: GitHub Actions** stehen (nicht „Deploy from a branch“), sonst läuft zusätzlich ein Jekyll-Build, der den Rohcode veröffentlichen könnte.
 
-### Umzug zu all-inkl (später)
+### Umzug zu all-inkl
 
-1. Bei all-inkl einen FTP-Zugang anlegen, der nur auf den neuen Website-Ordner zeigt.
-2. Im Repo unter *Settings → Secrets and variables → Actions*:
-   - Secrets: `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`
-   - Variablen: `DEPLOY_TARGET=all-inkl`, `FTP_DIR=/<ordner>`, optional `SITE_URL=https://mixtape-vocal.de`
-3. Workflow laufen lassen, Ergebnis prüfen, dann die Domain im KAS auf den Ordner zeigen lassen.
-4. In `public/admin/config.yml` `site_url` anpassen.
+Den all-inkl-Teil macht, wer Zugang zum KAS hat: Anleitung ohne Fachbegriffe in [docs/umzug-all-inkl.md](docs/umzug-all-inkl.md). Diese Person legt einen FTP-Benutzer mit dem Verzeichnis `/mixtape-neu/` an und schickt Server, Benutzername und Passwort.
 
-**Achtung:** Der Upload spiegelt `dist/` und löscht alles andere in `FTP_DIR`. Nie auf den Ordner der laufenden WordPress-Seite zeigen lassen.
+Dann im Repo:
+
+1. Unter *Settings → Secrets and variables → Actions*:
+   - Secrets: `FTP_HOST` (z. B. `w0123456.kasserver.com`), `FTP_USER`, `FTP_PASSWORD`
+   - Variablen: `DEPLOY_TARGET=all-inkl`, `FTP_DIR=/site`, `SITE_URL=https://mixtape-vocal.de`
+2. *Actions → Deploy → Run workflow*. Die Seite landet in `/mixtape-neu/site/` (`FTP_DIR` ist relativ zum Verzeichnis des FTP-Benutzers).
+3. Bescheid geben: Die Domain kann im KAS auf `/mixtape-neu/site/` umgestellt werden.
+4. Danach `site_url` in `public/admin/config.yml` anpassen und GitHub Pages abschalten (*Settings → Pages*).
+
+**Achtung:** Der Upload spiegelt `dist/` und löscht alles andere in `FTP_DIR`. Deshalb ein eigener FTP-Benutzer und ein Unterordner statt `/`. Nie auf den Ordner der laufenden WordPress-Seite zeigen lassen.
+
+`public/.htaccess` sorgt dafür, dass bei all-inkl die eigene 404-Seite erscheint.
 
 Die URLs der alten WordPress-Seite (`/wer-wir-sind/`, `/events/<slug>/`, `/newsletter/`, `/impressum/`, `/datenschutzerklaerung/`) bleiben gleich.

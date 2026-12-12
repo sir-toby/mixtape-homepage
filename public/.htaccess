@@ -1,0 +1,2 @@
+# Only used at all-inkl (Apache); GitHub Pages ignores it.
+ErrorDocument 404 /404.html
