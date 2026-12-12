@@ -1,9 +1,11 @@
 # Sveltia CMS – https://sveltiacms.app (Decap-compatible configuration)
-# Every save is a commit to `main`; GitHub Actions then rebuilds and deploys the site.
+# Every save is a commit to `main`; GitHub Actions then rebuilds the preview on GitHub Pages.
+# "Publish Changes" in the header puts the current state online at all-inkl (repository_dispatch).
 backend:
   name: github
   repo: sir-toby/mixtape-homepage
   branch: main
+  skip_ci: false
   commit_messages:
     create: 'CMS: {{collection}} „{{slug}}“ angelegt'
     update: 'CMS: {{collection}} „{{slug}}“ geändert'

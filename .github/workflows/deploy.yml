@@ -1,12 +1,25 @@
 name: Deploy
 
+# Two targets:
+#   preview → https://sir-toby.github.io/mixtape-homepage/ (noindex), on every push to main
+#   live    → own domain at all-inkl via FTPS, only when published by hand:
+#             "Publish Changes" in the CMS, or "Run workflow" here with target "live".
+# The branch `live` marks the commit that is online. The daily rebuild uses it,
+# so past events move to "Bisherige Auftritte" without publishing unreviewed changes.
 on:
   push:
     branches: [main]
-  # Daily rebuild, so past events move from "Termine" to "Bisherige Auftritte" on their own.
   schedule:
     - cron: '17 3 * * *'
+  repository_dispatch:
+    types: [sveltia-cms-publish]
   workflow_dispatch:
+    inputs:
+      target:
+        description: Ziel
+        type: choice
+        options: [preview, live]
+        default: preview
 
 permissions:
   contents: read
@@ -15,14 +28,17 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
-# Where the site goes is set by the repository variable DEPLOY_TARGET:
-#   (unset) / "github-pages"  → https://sir-toby.github.io/mixtape-homepage/ (preview, noindex)
-#   "all-inkl"                → own domain via FTPS at all-inkl (see README)
 jobs:
-  build:
+  preview:
+    if: github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.target == 'preview')
     runs-on: ubuntu-latest
-    env:
-      TARGET: ${{ vars.DEPLOY_TARGET || 'github-pages' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,59 +46,67 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Build
-        run: |
-          if [ "$TARGET" = "all-inkl" ]; then
-            export SITE_URL="${{ vars.SITE_URL || 'https://mixtape-vocal.de' }}" BASE_PATH=/
-          else
-            export SITE_URL="https://${{ github.repository_owner }}.github.io" BASE_PATH="/${{ github.event.repository.name }}" PUBLIC_NOINDEX=1
-          fi
-          npm run build
-      - if: env.TARGET != 'all-inkl'
-        uses: actions/upload-pages-artifact@v5
+      - run: npm run build
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+          BASE_PATH: /${{ github.event.repository.name }}
+          PUBLIC_NOINDEX: 1
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-      - if: env.TARGET == 'all-inkl'
-        uses: actions/upload-artifact@v7
-        with:
-          name: site
-          path: dist
-
-  github-pages:
-    if: (vars.DEPLOY_TARGET || 'github-pages') != 'all-inkl'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  all-inkl:
-    if: vars.DEPLOY_TARGET == 'all-inkl'
-    needs: build
+  live:
+    if: vars.FTP_DIR != '' && (github.event_name == 'repository_dispatch' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.target == 'live'))
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: write   # to move the `live` branch
     steps:
-      - uses: actions/download-artifact@v8
+      # Publishing deploys the newest main; the daily rebuild deploys what is already live.
+      - id: ref
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}" live >/dev/null; then
+              echo "ref=live" >> "$GITHUB_OUTPUT"
+            else
+              echo "Nothing published yet, skipping."; echo "skip=1" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "ref=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ref.outputs.skip != '1'
+        uses: actions/checkout@v7
         with:
-          name: site
-          path: dist
+          ref: ${{ steps.ref.outputs.ref }}
+      - if: steps.ref.outputs.skip != '1'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.ref.outputs.skip != '1'
+        run: npm ci
+      - if: steps.ref.outputs.skip != '1'
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://mixtape-vocal.de' }}
+          BASE_PATH: /
       # FTP_DIR must point to a folder that contains nothing but this site:
       # the mirror deletes every file there that is not part of the build.
-      - name: Upload via FTPS (mirror)
+      - if: steps.ref.outputs.skip != '1'
+        name: Upload via FTPS (mirror)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_DIR: ${{ vars.FTP_DIR }}
         run: |
-          if [ -z "$FTP_DIR" ] || [ "$FTP_DIR" = "/" ]; then
+          if [ "$FTP_DIR" = "/" ]; then
             echo "::error::Set the repository variable FTP_DIR to the site's own folder (not /)."; exit 1
           fi
           sudo apt-get install -y -qq lftp
           lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; mirror --reverse --delete --verbose --parallel=4 dist/ $FTP_DIR; quit"
+      - if: steps.ref.outputs.skip != '1' && github.event_name != 'schedule'
+        name: Mark this commit as live
+        run: git push --force origin HEAD:refs/heads/live
