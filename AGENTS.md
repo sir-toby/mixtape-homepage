@@ -17,7 +17,7 @@ Website der A-cappella-Band **Mixtape** (Nachfolger der WordPress-Seite mixtape-
 ## Inhalte und Herkunft
 
 - Termine pflegt die Band von Hand im CMS. Tickets werden nicht über die Seite verkauft.
-- Die Datenschutzerklärung ist unverändert von der alten Seite übernommen und muss vor dem Umzug zu all-inkl angepasst werden (Cookies/Consent-Abschnitte passen nicht mehr). Die Band pflegt sie selbst.
+- Die Datenschutzerklärung stammt aus dem Datenschutz-Generator von Dr. Schwenke (Gratisversion, Stand 12.12.2026). Die Band pflegt sie selbst. Die Seite setzt keine Cookies und bindet nichts Fremdes ein; das muss so bleiben oder die Erklärung muss mit.
 
 ## Offen
 
